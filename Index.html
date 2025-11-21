@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base de Conocimiento: Clínica</title>
+    <!-- pdf.js para lectura de PDF -->
+    <!-- Se mantiene el script de pdf.js pero ya no se utiliza en esta versión -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Tipografía Times New Roman */
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.6;
+            color: #ecf0f1; /* Texto principal en blanco roto */
+            background-color: #121212; /* Fondo negro oscuro */
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: #1e1e1e; /* Fondo oscuro para el encabezado */
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+        
+        .nav-item {
+            padding: 10px 20px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: bold;
+            color: #bdc3c7; /* Color de texto claro para items */
+        }
+        .nav-item:hover, .nav-item.active {
+            background-color: #764ba2;
+            color: white;
+            box-shadow: 0 4px 10px rgba(118, 75, 162, 0.5);
+        }
+
+        /* Estilos personalizados para el contenido médico (Perfil Lipídico) */
+        .content-section {
+            padding: 20px;
+        }
+        .card {
+            background-color: #2c2c2c; /* Fondo de tarjetas gris oscuro */
+            border: 1px solid #444444;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        .card h3 {
+            color: #00bcd4; /* Azul cian brillante para títulos */
+            border-bottom: 2px solid #00bcd4;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+        .value-range {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-left: 5px solid #28a745; /* Default: Optimal/Normal (Green) */
+            background-color: #1e3c23; /* Fondo oscuro para rangos normales */
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+        .warning {
+            border-left-color: #ffc107;
+            background-color: #4d4000; /* Fondo oscuro para advertencia */
+        }
+        .danger {
+            border-left-color: #dc3545;
+            background-color: #4a1c21; /* Fondo oscuro para peligro */
+        }
+        .interpretation, .clinical-note, .pathway {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px dashed #555555;
+            background-color: #383838; /* Fondo de notas más claro que el card */
+        }
+        .interpretation h4, .clinical-note strong, .pathway strong {
+            color: #bbbbbb; /* Color de texto claro */
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        table th, table td {
+            border: 1px solid #444444;
+            padding: 10px;
+            text-align: left;
+        }
+        table th {
+            background-color: #333333;
+            color: #ecf0f1;
+            font-weight: bold;
+        }
+        
+        /* Estilos para notificaciones */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            transition: opacity 0.5s, transform 0.5s;
+            transform: translateY(-20px);
+        }
+        .notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .success { background-color: #28a745; }
+        .error { background-color: #dc3545; }
+        
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="flex flex-col md:flex-row justify-between items-center">
+            <!-- Contenedor para la imagen y el título -->
+            <div class="flex items-center space-x-4"> 
+                <img src="alumno.jpg" alt="Logo de Clínica Digital" class="w-16 h-16 rounded-full shadow-md object-cover border-2 border-[#667eea]" onerror="this.onerror=null;this.src='https://placehold.co/64x64/764ba2/ffffff?text=CD';" />
+                <h1 class="text-3xl font-extrabold text-[#764ba2]">Clínica Digital</h1>
+            </div>
+            <nav id="main-nav" class="flex flex-wrap justify-center space-x-2 md:space-x-4 mt-4 md:mt-0">
+                <a href="#" data-target="conocimiento" class="nav-item active">Asistente Virtual</a>
+                <a href="#" data-target="lipidos" class="nav-item">Lípidos y Metabolismo</a>
+                <a href="#" data-target="agenda" class="nav-item">Agenda</a>
+            </nav>
+        </header>
+
+        <main id="main-content" class="bg-[#1e1e1e] p-6 rounded-xl shadow-2xl relative text-[#ecf0f1]">
+
+            <!-- Sección: Perfil Lipídico y Metabolismo de Lípidos -->
+            <div id="lipidos" class="content-section" style="display:none;">
+                <h2 class="text-2xl font-bold text-center mb-6 border-b pb-2">🫀 Perfil Lipídico y Metabolismo de Lípidos</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Colesterol Total -->
+                    <div class="card">
+                        <h3>Colesterol Total</h3>
+                        
+                        <h4>Valores de Referencia:</h4>
+                        <div class="value-range">
+                            <strong>Óptimo:</strong> &lt;200 mg/dL (&lt;5.2 mmol/L)
+                        </div>
+                        <div class="value-range warning">
+                            <strong>Límite alto:</strong> 200-239 mg/dL (5.2-6.2 mmol/L)
+                        </div>
+                        <div class="value-range danger">
+                            <strong>Alto:</strong> $\ge$240 mg/dL ($\ge$6.2 mmol/L)
+                        </div>
+                        
+                        <div class="interpretation">
+                            <h4>Interpretación Clínica:</h4>
+                            <p>El colesterol total refleja la suma de colesterol transportado en todas las lipoproteínas. Valores elevados indican riesgo cardiovascular aumentado, especialmente cuando se acompaña de LDL-C elevado y HDL-C bajo.</p>
+                        </div>
+                    </div>
+
+                    <!-- Colesterol LDL -->
+                    <div class="card">
+                        <h3>Colesterol LDL (c-LDL) - "Colesterol Malo"</h3>
+                        
+                        <h4>Valores de Referencia:</h4>
+                        <div class="value-range">
+                            <strong>Óptimo:</strong> &lt;100 mg/dL (&lt;2.6 mmol/L)
+                        </div>
+                        <div class="value-range">
+                            <strong>Casi óptimo:</strong> 100-129 mg/dL (2.6-3.3 mmol/L)
+                        </div>
+                        <div class="value-range warning">
+                            <strong>Límite alto:</strong> 130-159 mg/dL (3.4-4.1 mmol/L)
+                        </div>
+                        <div class="value-range danger">
+                            <strong>Alto:</strong> 160-189 mg/dL (4.1-4.9 mmol/L)
+                        </div>
+                        <div class="value-range danger">
+                            <strong>Muy alto:</strong> $\ge$190 mg/dL ($\ge$4.9 mmol/L)
+                        </div>
+                        
+                        <div class="interpretation">
+                            <h4>Objetivos Terapéuticos según Riesgo:</h4>
+                            <ul>
+                                <li><strong>Riesgo muy alto (enfermedad cardiovascular establecida):</strong> &lt;70 mg/dL</li>
+                                <li><strong>Riesgo alto (diabetes, múltiples factores):</strong> &lt;100 mg/dL</li>
+                                <li><strong>Riesgo moderado:</strong> &lt;130 mg/dL</li>
+                                <li><strong>Riesgo bajo:</strong> &lt;160 mg/dL</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="clinical-note">
+                            <strong>⚠️ Fisiopatología:</strong> El LDL transporta colesterol desde el hígado hacia tejidos periféricos. Su oxidación en la pared arterial inicia el proceso aterogénico, formando placas que pueden causar infarto o accidente cerebrovascular.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Colesterol HDL -->
+                    <div class="card">
+                        <h3>Colesterol HDL (c-HDL) - "Colesterol Bueno"</h3>
+                        
+                        <h4>Valores de Referencia:</h4>
+                        <div class="value-range danger">
+                            <strong>Bajo (alto riesgo):</strong> &lt;40 mg/dL hombres, &lt;50 mg/dL mujeres
+                        </div>
+                        <div class="value-range">
+                            <strong>Protector:</strong> $\ge$60 mg/dL ($\ge$1.6 mmol/L)
+                        </div>
+                        
+                        <div class="interpretation">
+                            <h4>Función Protectora:</h4>
+                            <p>El HDL realiza transporte reverso de colesterol, removiendo el exceso de colesterol de tejidos periféricos y placa aterosclerótica hacia el hígado para su eliminación. Posee propiedades antiinflamatorias y antioxidantes.</p>
+                        </div>
+                        
+                        <div class="clinical-note">
+                            <strong>📊 Correlación Clínica:</strong> Por cada 1 mg/dL de aumento en HDL-C, el riesgo cardiovascular disminuye aproximadamente 2-3\%. HDL bajo es un factor de riesgo independiente.
+                        </div>
+                    </div>
+
+                    <!-- Triglicéridos -->
+                    <div class="card">
+                        <h3>Triglicéridos</h3>
+                        
+                        <h4>Valores de Referencia:</h4>
+                        <div class="value-range">
+                            <strong>Normal:</strong> &lt;150 mg/dL (&lt;1.7 mmol/L)
+                        </div>
+                        <div class="value-range warning">
+                            <strong>Límite alto:</strong> 150-199 mg/dL (1.7-2.2 mmol/L)
+                        </div>
+                        <div class="value-range danger">
+                            <strong>Alto:</strong> 200-499 mg/dL (2.3-5.6 mmol/L)
+                        </div>
+                        <div class="value-range danger">
+                            <strong>Muy alto:</strong> $\ge$500 mg/dL ($\ge$5.6 mmol/L)
+                        </div>
+                        
+                        <div class="interpretation">
+                            <h4>Causas de Hipertrigliceridemia:</h4>
+                            <ul>
+                                <li><strong>Primarias:</strong> Hiperlipidemia familiar combinada, hipertrigliceridemia familiar</li>
+                                <li><strong>Secundarias:</strong> Diabetes mal controlada, obesidad, síndrome metabólico, consumo excesivo de alcohol, hipotiroidismo, embarazo, medicamentos (corticosteroides, estrógenos, betabloqueadores)</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="clinical-note">
+                            <strong>⚠️ Riesgo de Pancreatitis:</strong> Niveles $\gt$1000 mg/dL aumentan significativamente el riesgo de pancreatitis aguda. Requiere intervención inmediata.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lipoproteínas y Vías Metabólicas -->
+                <div class="card">
+                    <h3>Lipoproteínas y su Metabolismo</h3>
+                    
+                    <h4>Clasificación de Lipoproteínas:</h4>
+                    <table>
+                        <tr>
+                            <th>Lipoproteína</th>
+                            <th>Función Principal</th>
+                            <th>Composición</th>
+                            <th>Significado Clínico</th>
+                        </tr>
+                        <tr>
+                            <td><strong>Quilomicrones</strong></td>
+                            <td>Transporte de lípidos dietéticos</td>
+                            <td>85-95\% triglicéridos</td>
+                            <td>Elevados en hipertrigliceridemia severa</td>
+                        </tr>
+                        <tr>
+                            <td><strong>VLDL</strong></td>
+                            <td>Transporte de TG endógenos</td>
+                            <td>50-65\% triglicéridos</td>
+                            <td>Aumentado en síndrome metabólico</td>
+                        </tr>
+                        <tr>
+                            <td><strong>LDL</strong></td>
+                            <td>Transporte de colesterol a tejidos</td>
+                            <td>50\% colesterol</td>
+                            <td>Principal factor aterogénico</td>
+                        </tr>
+                        <tr>
+                            <td><strong>HDL</strong></td>
+                            <td>Transporte reverso de colesterol</td>
+                            <td>50\% proteína</td>
+                            <td>Factor protector cardiovascular</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>Vías Metabólicas de Lípidos</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Lipólisis -->
+                        <div>
+                            <h4>1. Lipólisis (Degradación de Triglicéridos)</h4>
+                            <div class="pathway">
+                                <strong>Ubicación:</strong> Tejido adiposo<br>
+                                <strong>Sustrato:</strong> Triacilglicéridos<br><br>
+
+                                <strong>Activadores hormonales:</strong>
+                                <ul>
+                                    <li>Glucagón (ayuno)</li>
+                                    <li>Adrenalina (estrés, ejercicio)</li>
+                                    <li>Hormona de crecimiento</li>
+                                    <li>Cortisol</li>
+                                    <li>Tiroxina</li>
+                                </ul>
+
+                                <strong>Cascada de señalización:</strong><br>
+                                Hormona $\to$ Receptor $\to$ Adenilato ciclasa $\to$ AMPc $\to$ PKA
+                                $\to$ Lipasa sensible a hormonas (activa) $\to$ Hidrólisis de triglicéridos<br><br>
+
+                                <strong>Productos:</strong>
+                                <ul>
+                                    <li>Glicerol $\to$ Gluconeogénesis (hígado)</li>
+                                    <li>Ácidos grasos libres $\to$ $\beta$-oxidación (mitocondrias)</li>
+                                </ul>
+                                <strong>Inhibición:</strong> Insulina (fosfodiesterasa degrada AMPc)
+                            </div>
+                        </div>
+                        
+                        <!-- beta-Oxidación -->
+                        <div>
+                            <h4>2. $\beta$-Oxidación de Ácidos Grasos</h4>
+                            <div class="pathway">
+                                <strong>Ubicación:</strong> Matriz mitocondrial<br>
+                                <strong>Sustrato:</strong> Acil-CoA (ácidos grasos activados)<br><br>
+
+                                <strong>Lanzadera de Carnitina:</strong><br>
+                                Acil-CoA (citosol) + Carnitina $\to$ Acil-carnitina
+                                $\to$ Transporte a matriz $\to$ Acil-CoA (matriz)<br><br>
+
+                                <strong>Ciclo de $\beta$-oxidación (4 reacciones):</strong>
+                                <ol>
+                                    <li>Oxidación (FAD $\to$ FADH₂): Acil-CoA deshidrogenasa</li>
+                                    <li>Hidratación ($\text{H}_2\text{O}$): Enoil-CoA hidratasa</li>
+                                    <li>Oxidación ($\text{NAD}^+ \to \text{NADH}$): 3-hidroxiacil-CoA deshidrogenasa</li>
+                                    <li>Tiólisis (CoA-SH): $\beta$-cetotiolasa $\to$ Acetil-CoA</li>
+                                </ol>
+
+                                <strong>Rendimiento energético (ácido palmítico, 16C):</strong>
+                                <ul>
+                                    <li>7 ciclos de $\beta$-oxidación</li>
+                                    <li>8 Acetil-CoA $\to$ 80 ATP (ciclo de Krebs)</li>
+                                    <li>7 $\text{FADH}_2 \to 10.5$ ATP</li>
+                                    <li>7 $\text{NADH} \to 17.5$ ATP</li>
+                                    <li>Total: 108 ATP - 2 ATP (activación) = 106 ATP</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <!-- Cetogénesis -->
+                        <div>
+                            <h4>3. Cetogénesis</h4>
+                            <div class="pathway">
+                                <strong>Ubicación:</strong> Hígado (matriz mitocondrial)<br>
+                                <strong>Condiciones:</strong> Ayuno prolongado, diabetes mal controlada, dieta cetogénica<br><br>
+
+                                <strong>Ruta:</strong>
+                                2 Acetil-CoA $\to$ Acetoacetil-CoA + CoA
+                                $\to$ HMG-CoA (+ Acetil-CoA)
+                                $\to$ Acetoacetato + Acetil-CoA
+                                $\to$ $\beta$-hidroxibutirato (NADH) o Acetona (espontánea)<br><br>
+
+                                <strong>Cuerpos cetónicos:</strong>
+                                <ul>
+                                    <li>Acetoacetato</li>
+                                    <li>$\beta$-hidroxibutirato (principal, 75\%)</li>
+                                    <li>Acetona (exhalada, olor a frutas)</li>
+                                </ul>
+
+                                <strong>Significado clínico:</strong>
+                                <ul>
+                                    <li>Combustible alternativo para cerebro (ayuno $\gt$3 días)</li>
+                                    <li>Cetoacidosis diabética: pH $\lt$7.3, riesgo vital</li>
+                                    <li>Cetonuria: presencia en orina, indica cetosis</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Lipogénesis -->
+                        <div>
+                            <h4>4. Lipogénesis (Síntesis de Ácidos Grasos)</h4>
+                            <div class="pathway">
+                                <strong>Ubicación:</strong> Citosol (hígado, tejido adiposo, glándula mamaria)<br>
+                                <strong>Sustrato:</strong> Acetil-CoA (de glucosa vía glucólisis)<br><br>
+
+                                <strong>Lanzadera de Citrato:</strong><br>
+                                Acetil-CoA (mitocondria) + Oxalacetato $\to$ Citrato
+                                $\to$ Citrato (citosol) $\to$ Acetil-CoA + Oxalacetato<br><br>
+
+                                <strong>Reacción comprometida:</strong><br>
+                                Acetil-CoA + $\text{CO}_2$ + ATP $\to$ Malonil-CoA (Acetil-CoA carboxilasa)<br>
+                                <strong>Activador:</strong> Citrato, insulina<br>
+                                <strong>Inhibidor:</strong> Palmitoil-CoA (producto final), glucagón, adrenalina<br><br>
+
+                                <strong>Complejo sintasa de ácidos grasos (FAS):</strong>
+                                <ul>
+                                    <li>1 Acetil-CoA (iniciador) + 7 Malonil-CoA</li>
+                                    <li>7 ciclos de elongación (4 reacciones cada uno)</li>
+                                    <li>Producto: Ácido palmítico (16:0)</li>
+                                    <li>Costo: 8 Acetil-CoA, 7 ATP, 14 NADPH</li>
+                                </ul>
+                                <strong>Fuente de NADPH:</strong> Vía de las pentosas fosfato, málico enzima
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dislipidemias y Diagnóstico -->
+                <div class="card">
+                    <h3>Dislipidemias y Diagnóstico</h3>
+                    
+                    <h4>Clasificación de Fredrickson (Fenotipo de Lipoproteínas):</h4>
+                    <table>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Lipoproteína Elevada</th>
+                            <th>Características</th>
+                        </tr>
+                        <tr>
+                            <td>I</td>
+                            <td>Quilomicrones</td>
+                            <td>Deficiencia lipoproteinlipasa, TG $\gt$1000</td>
+                        </tr>
+                        <tr>
+                            <td>IIa</td>
+                            <td>LDL</td>
+                            <td>Hipercolesterolemia familiar, xantomas</td>
+                        </tr>
+                        <tr>
+                            <td>IIb</td>
+                            <td>LDL y VLDL</td>
+                            <td>Hiperlipidemia combinada familiar</td>
+                        </tr>
+                        <tr>
+                            <td>III</td>
+                            <td>IDL</td>
+                            <td>Disbetalipoproteinemia, xantomas palmares</td>
+                        </tr>
+                        <tr>
+                            <td>IV</td>
+                            <td>VLDL</td>
+                            <td>Hipertrigliceridemia, común en diabetes</td>
+                        </tr>
+                        <tr>
+                            <td>V</td>
+                            <td>VLDL y Quilomicrones</td>
+                            <td>Hipertrigliceridemia mixta severa</td>
+                        </tr>
+                    </table>
+                    
+                    <h4>Índices de Riesgo Cardiovascular:</h4>
+                    <div class="pathway">
+                        <strong>Índice Aterogénico (Colesterol Total/HDL-C):</strong>
+                        <ul>
+                            <li>Óptimo: $\lt$3.5</li>
+                            <li>Aceptable: 3.5-5.0</li>
+                            <li>Alto riesgo: $\gt$5.0</li>
+                        </ul>
+
+                        <strong>Índice LDL/HDL:</strong>
+                        <ul>
+                            <li>Óptimo: $\lt$2.5</li>
+                            <li>Alto riesgo: $\gt$3.5</li>
+                        </ul>
+
+                        <strong>Triglicéridos/HDL (predictor de resistencia a insulina):</strong>
+                        <ul>
+                            <li>Normal: $\lt$2</li>
+                            <li>Resistencia a insulina: $\gt$3</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Manejo Terapéutico -->
+                <div class="card">
+                    <h3>Manejo Terapéutico</h3>
+                    
+                    <h4>Estatinas (Inhibidores de HMG-CoA Reductasa):</h4>
+                    <ul>
+                        <li><strong>Mecanismo:</strong> Inhiben síntesis de colesterol hepático $\to$ $\uparrow$ receptores LDL $\to$ $\downarrow$ LDL-C plasmático (20-55\%)</li>
+                        <li><strong>Ejemplos:</strong> Atorvastatina, rosuvastatina, simvastatina</li>
+                        <li><strong>Efectos adversos:</strong> Miopatía ($\uparrow$ CPK), hepatotoxicidad, interacciones con citocrom...</li>
+                    </ul>
+                </div>
+            </div>
+            <!-- Fin de la Sección: Perfil Lipídico -->
+            
+            <!-- Sección: Agenda -->
+            <div id="agenda" class="content-section" style="display:none;">
+                <h2 class="text-2xl font-bold text-center mb-6 border-b pb-2">📅 Agendar Cita</h2>
+                <div id="booking-container" class="max-w-xl mx-auto p-4 bg-[#2c2c2c] rounded-lg shadow-inner">
+                    <form id="appointment-form" class="space-y-4">
+                        <div>
+                            <label for="patientName" class="block text-sm font-medium text-gray-300">Nombre del Paciente:</label>
+                            <input type="text" id="patientName" required class="mt-1 block w-full rounded-md border-gray-600 shadow-sm p-2 border bg-[#383838] text-white">
+                        </div>
+                        
+                        <!-- Correo Electrónico -->
+                        <div>
+                            <label for="patientEmail" class="block text-sm font-medium text-gray-300">Correo Electrónico:</label>
+                            <input type="email" id="patientEmail" required class="mt-1 block w-full rounded-md border-gray-600 shadow-sm p-2 border bg-[#383838] text-white">
+                        </div>
+                        
+                        <!-- Número de Teléfono (con formato) -->
+                        <div>
+                            <label for="patientPhone" class="block text-sm font-medium text-gray-300">Número de Teléfono (10 dígitos, ej. 555-123-4567):</label>
+                            <input type="tel" id="patientPhone" required maxlength="12" placeholder="Ej: 555-123-4567" class="mt-1 block w-full rounded-md border-gray-600 shadow-sm p-2 border bg-[#383838] text-white">
+                        </div>
+                        
+                        <div>
+                            <label for="appointmentDate" class="block text-sm font-medium text-gray-300">Fecha de la Cita:</label>
+                            <input type="date" id="appointmentDate" required class="mt-1 block w-full rounded-md border-gray-600 shadow-sm p-2 border bg-[#383838] text-white">
+                        </div>
+                        
+                        <!-- Selector de Hora (Horas completas) -->
+                        <div>
+                            <label for="appointmentTime" class="block text-sm font-medium text-gray-300">Hora de la Cita (Horas completas 08:00 a 18:00):</label>
+                            <select id="appointmentTime" required class="mt-1 block w-full rounded-md border-gray-600 shadow-sm p-2 border bg-[#383838] text-white">
+                                <option value="" disabled selected>Selecciona una hora</option>
+                                <option value="08:00">08:00 AM</option>
+                                <option value="09:00">09:00 AM</option>
+                                <option value="10:00">10:00 AM</option>
+                                <option value="11:00">11:00 AM</option>
+                                <option value="12:00">12:00 PM</option>
+                                <option value="13:00">01:00 PM</option>
+                                <option value="14:00">02:00 PM</option>
+                                <option value="15:00">03:00 PM</option>
+                                <option value="16:00">04:00 PM</option>
+                                <option value="17:00">05:00 PM</option>
+                                <option value="18:00">06:00 PM</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="reason" class="block text-sm font-medium text-gray-300">Motivo de la Cita:</label>
+                            <textarea id="reason" rows="3" required class="mt-1 block w-full rounded-md border-gray-600 shadow-sm p-2 border bg-[#383838] text-white"></textarea>
+                        </div>
+                        <button type="submit" id="submit-appointment-btn" class="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#667eea] hover:bg-[#764ba2] transition-colors">Agendar</button>
+                    </form>
+                    
+                    <!-- Contenedor para mensajes de estado -->
+                    <div id="appointment-status" class="mt-4 text-center"></div>
+
+                </div>
+
+                <h3 class="text-xl font-bold mt-8 mb-4 border-b pb-2">Citas Enviadas (Estado de la Conexión)</h3>
+                <div id="appointments-list" class="space-y-3">
+                    <p class="text-center text-gray-500">Las citas se envían directamente al webhook de Make. Los datos se mostrarán aquí después del envío para confirmación.</p>
+                    <!-- Las citas enviadas temporalmente se mostrarán aquí para la prueba -->
+                </div>
+            </div>
+            <!-- Fin Sección: Agenda -->
+
+            <!-- Sección: Conocimiento/Chat (Ahora incrustando Botpress) -->
+            <div id="conocimiento" class="content-section">
+                <h2 class="text-2xl font-bold text-center mb-4 border-b pb-2">🤖 Asistente Virtual (Botpress)</h2>
+                <!-- Contenedor para el iframe del Botpress -->
+                <div id="botpress-container" class="h-[550px] w-full rounded-xl overflow-hidden shadow-lg border border-gray-700">
+                    <iframe 
+                        src="https://cdn.botpress.cloud/webchat/v3.3/shareable.html?configUrl=https://files.bpcontent.cloud/2025/11/14/01/20251114011328-C01MDPCP.json"
+                        style="width: 100%; height: 100%; border: none;"
+                        title="Asistente Virtual Botpress"
+                        allow="microphone; camera; geolocation; fullscreen">
+                    </iframe>
+                </div>
+            </div>
+            <!-- Fin Sección: Conocimiento/Chat -->
+
+        </main>
+    </div>
+    
+    <!-- Contenedor para las notificaciones (éxito/error) -->
+    <div id="notification-container"></div>
+
+    <!-- Script en JavaScript -->
+    <script>
+        // URL del Webhook de Make proporcionado por el usuario
+        const MAKE_WEBHOOK_URL = "https://hook.us2.make.com/admee52bkhab6luahodoq2d5fn1m6kw8";
+
+        // Variables globales para Firebase (simuladas aquí, pero necesarias para el contexto)
+        const __app_id = 'medical-clinic-app';
+        const __firebase_config = JSON.stringify({
+            apiKey: "YOUR_API_KEY",
+            authDomain: "your-project-id.firebaseapp.com",
+            projectId: "your-project-id",
+            storageBucket: "your-project-id.appspot.com",
+            messagingSenderId: "...",
+            appId: "..."
+        });
+        const __initial_auth_token = undefined;
+
+        let db, auth;
+        let userId = 'simulated-user'; // ID temporal
+        
+        // Citas se usarán solo para mostrar el estado de envío temporalmente.
+        let appointments = []; 
+
+        // Constantes del DOM
+        const appointmentStatusDiv = document.getElementById('appointment-status');
+        const appointmentsListDiv = document.getElementById('appointments-list');
+        const submitAppointmentBtn = document.getElementById('submit-appointment-btn');
+
+
+        // --- Manejo de Notificaciones ---
+
+        function showNotification(message, type = 'success') {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            
+            container.appendChild(notification);
+            
+            // Mostrar la notificación
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 10);
+
+            // Ocultar y eliminar después de 5 segundos
+            setTimeout(() => {
+                notification.classList.remove('show');
+                notification.addEventListener('transitionend', () => notification.remove());
+            }, 5000);
+        }
+        
+        // --- Manejo de Citas (Envío al Webhook) ---
+
+        /**
+         * Envía los datos de la cita al webhook de Make.
+         * @param {object} appointmentData - Los datos del formulario de la cita.
+         */
+        async function sendAppointmentToWebhook(appointmentData) {
+            
+            submitAppointmentBtn.disabled = true;
+            submitAppointmentBtn.textContent = 'Enviando... ⏳';
+            appointmentStatusDiv.innerHTML = '';
+            
+            const appointmentWithTimestamp = {
+                ...appointmentData,
+                submissionTime: new Date().toISOString()
+            };
+            
+            try {
+                // Realizar la solicitud POST al webhook
+                const response = await fetch(MAKE_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(appointmentWithTimestamp)
+                });
+
+                if (response.ok) {
+                    showNotification('Cita agendada con éxito. ¡Revisa tu Make!', 'success');
+                    
+                    // Mostrar el dato enviado temporalmente para el usuario
+                    appointments = [appointmentWithTimestamp]; // Sobreescribir con el último
+                    displaySentAppointments();
+                    
+                    document.getElementById('appointment-form').reset();
+                    setupDateRestrictions();
+
+                    appointmentStatusDiv.innerHTML = '<p class="text-green-400 font-bold">✅ Cita enviada correctamente al sistema externo.</p>';
+                    
+                } else {
+                    // Si el webhook devuelve un código de error (p. ej., 400, 500)
+                    const errorText = await response.text();
+                    console.error('Error al enviar la cita (HTTP):', response.status, errorText);
+                    showNotification(`Error ${response.status}: No se pudo agendar la cita.`, 'error');
+                    appointmentStatusDiv.innerHTML = `<p class="text-red-400 font-bold">❌ Error ${response.status}. Por favor, inténtalo de nuevo.</p>`;
+                }
+
+            } catch (error) {
+                // Errores de red (fetch fallido)
+                console.error('Error de red al enviar la cita:', error);
+                showNotification('Error de conexión. Verifica tu red.', 'error');
+                appointmentStatusDiv.innerHTML = `<p class="text-red-400 font-bold">❌ Error de conexión. No se pudo agendar.</p>`;
+
+            } finally {
+                submitAppointmentBtn.disabled = false;
+                submitAppointmentBtn.textContent = 'Agendar';
+            }
+        }
+        
+        /**
+         * Muestra la última cita enviada en la sección de estado temporal.
+         */
+        function displaySentAppointments() {
+            appointmentsListDiv.innerHTML = '';
+            const app = appointments[0]; // Mostrar solo el último
+            if (!app) {
+                appointmentsListDiv.innerHTML = '<p class="text-center text-gray-500">Las citas se envían directamente al webhook de Make. Los datos se mostrarán aquí después del envío para confirmación.</p>';
+                return;
+            }
+
+            const appointmentElement = document.createElement('div');
+            // Usamos clases Tailwind ajustadas para modo oscuro
+            appointmentElement.className = 'flex justify-between items-center p-4 bg-[#383838] rounded-lg shadow-md border-l-4 border-[#667eea]';
+            appointmentElement.innerHTML = `
+                <div>
+                    <p class="font-bold text-lg text-white">Última Cita Enviada: ${app.name}</p>
+                    <p class="text-sm text-gray-400">Email: ${app.email} | Teléfono: ${app.phone}</p>
+                    <p class="text-sm text-gray-400">Fecha: ${app.date} | Hora: ${app.time}</p>
+                    <p class="text-sm text-gray-400">Motivo: ${app.reason}</p>
+                    <p class="text-xs text-gray-500 mt-1">Enviado a las: ${new Date(app.submissionTime).toLocaleTimeString()}</p>
+                </div>
+            `;
+            appointmentsListDiv.appendChild(appointmentElement);
+        }
+
+        // --- Funciones de Navegación y Vistas ---
+
+        function showSection(targetId) {
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.style.display = 'none';
+            });
+            
+            const targetSection = document.getElementById(targetId);
+            if (targetSection) {
+                targetSection.style.display = 'block';
+            }
+
+            // Manejo de la clase activa en la navegación
+            document.querySelectorAll('#main-nav a').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-target') === targetId) {
+                    link.classList.add('active');
+                }
+            });
+        }
+
+        // Validación de fecha para agendar
+        function setupDateRestrictions() {
+            const dateInput = document.getElementById('appointmentDate');
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
+            const tomorrowStr = tomorrow.toISOString().split('T')[0];
+            dateInput.setAttribute('min', tomorrowStr);
+        }
+
+        // Manejador del formulario de citas
+        document.getElementById('appointment-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Captura de los campos
+            const name = document.getElementById('patientName').value.trim();
+            const email = document.getElementById('patientEmail').value.trim();
+            const phone = document.getElementById('patientPhone').value.trim();
+            const date = document.getElementById('appointmentDate').value;
+            const time = document.getElementById('appointmentTime').value;
+            const reason = document.getElementById('reason').value.trim();
+
+            // Validación de campos
+            if (!name || !email || !phone || !date || !time || !reason) {
+                showNotification("Por favor, complete todos los campos para agendar la cita.", 'error');
+                return;
+            }
+
+            // Enviar cita al webhook
+            sendAppointmentToWebhook({ name, email, phone, date, time, reason });
+        });
+        
+        // Lógica para dar formato al número de teléfono (3-3-4)
+        document.getElementById('patientPhone').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, ''); // Limpiar no dígitos
+            let formattedValue = '';
+            
+            // Limitar a 10 dígitos
+            value = value.substring(0, 10);
+
+            if (value.length > 0) {
+                formattedValue += value.substring(0, 3);
+            }
+            if (value.length > 3) {
+                formattedValue += '-' + value.substring(3, 6);
+            }
+            if (value.length > 6) {
+                formattedValue += '-' + value.substring(6, 10);
+            }
+
+            e.target.value = formattedValue;
+        });
+
+
+        // --- Event Listeners and Initialization ---
+        document.querySelectorAll('#main-nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('data-target');
+                showSection(targetId);
+            });
+        });
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Inicializar Restricciones de fecha
+            setupDateRestrictions();
+
+            // Cargar citas agendadas (simuladas) -> Ahora solo inicializa la lista vacía
+            displaySentAppointments();
+
+            // Mostrar la sección de conocimiento (Botpress) al cargar
+            showSection('conocimiento');
+        });
+    </script>
+</body>
+</html>
